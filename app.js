@@ -143,6 +143,55 @@
     });
   }
 
+  function safeImgUrl(url) {
+    const val = String(url || '').trim();
+    if (/^https?:\/\//i.test(val) || /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(val)) return val;
+    return '';
+  }
+
+  function renderAvatarInner(user) {
+    const initial = escapeHtml((user?.name || user?.email || 'U').charAt(0).toUpperCase());
+    const url = safeImgUrl(user?.avatarUrl);
+    if (!url) return initial;
+    return `<img src="${escapeHtml(url)}" alt="${escapeHtml(user?.name || 'User')} DP" referrerpolicy="no-referrer" data-fallback-initial="${initial}" />`;
+  }
+
+  function attachAvatarFallbacks(root = document) {
+    root.querySelectorAll('img[data-fallback-initial]').forEach((img) => {
+      img.addEventListener(
+        'error',
+        () => {
+          const parent = img.parentElement;
+          if (parent) parent.textContent = img.dataset.fallbackInitial || 'U';
+        },
+        { once: true }
+      );
+    });
+  }
+
+  function openProfileModal(promptMsg = '') {
+    if (!state.user) {
+      openAuthModal('login', 'Please log in first to manage your profile.');
+      return;
+    }
+    setAlert('profileAlert', promptMsg || '', promptMsg ? 'info' : 'error');
+    $('profileName').value = state.user.name || '';
+    $('profileUsername').value = state.user.username || '';
+    $('profilePhone').value = state.user.phone || '';
+    $('profileAvatarUrl').value = state.user.avatarUrl || '';
+    $('profileNewPassword').value = '';
+    $('profileConfirmPassword').value = '';
+    const preview = $('profileDpPreview');
+    if (preview) {
+      preview.innerHTML = renderAvatarInner(state.user);
+      attachAvatarFallbacks(preview);
+    }
+    $('profileModalSubtitle').textContent = state.user.hasPassword
+      ? `Signed in as @${state.user.username || ''} (${(state.user.provider || 'email').toUpperCase()}). Update your DP, username, or password.`
+      : `Welcome via ${(state.user.provider || 'OAuth').toUpperCase()}! Set a portfolio password below to also log in using username & password.`;
+    openModal('profileModal');
+  }
+
   // ---------- Auth UI Sync ----------
   function renderAuthState() {
     const navAuthArea = $('navAuthArea');
@@ -155,26 +204,34 @@
     const projectsSub = $('projectsSectionSub');
 
     if (state.user) {
-      const initial = (state.user.name || state.user.email || 'U').charAt(0).toUpperCase();
-      const shortName = (state.user.name || state.user.email).split(' ')[0];
+      const shortName = (state.user.name || state.user.username || state.user.email).split(' ')[0];
+      const handle = state.user.username ? `@${state.user.username}` : '';
 
       navAuthArea.innerHTML = `
         <div class="user-menu-wrap">
           <button type="button" class="user-avatar-btn" id="userMenuTrigger" aria-expanded="false">
-            <span class="user-avatar-circle">${escapeHtml(initial)}</span>
+            <span class="user-avatar-circle">${renderAvatarInner(state.user)}</span>
             <span class="hide-xs">${escapeHtml(shortName)}</span>
           </button>
           <div class="user-dropdown hidden" id="userDropdown">
             <div class="user-dropdown-head">
-              <strong>${escapeHtml(state.user.name)}</strong>
-              <span>${escapeHtml(state.user.email)}</span>
+              <div class="dropdown-user-row">
+                <span class="dropdown-avatar">${renderAvatarInner(state.user)}</span>
+                <div>
+                  <strong>${escapeHtml(state.user.name)}</strong>
+                  <span>${escapeHtml(handle || state.user.email)}</span>
+                </div>
+              </div>
+              <span style="margin-top:6px;">${escapeHtml(state.user.email)}</span>
             </div>
+            <button type="button" class="dropdown-item" id="ddProfileBtn">Profile, DP &amp; Password</button>
             <button type="button" class="dropdown-item" id="ddProjectsBtn">View Projects</button>
             <button type="button" class="dropdown-item" id="ddAdminBtn">Owner Excel Panel</button>
             <button type="button" class="dropdown-item danger" id="ddLogoutBtn">Logout</button>
           </div>
         </div>
       `;
+      attachAvatarFallbacks(navAuthArea);
 
       $('userMenuTrigger')?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -182,6 +239,10 @@
         const expanded = !dd.classList.contains('hidden');
         dd.classList.toggle('hidden');
         e.currentTarget.setAttribute('aria-expanded', String(!expanded));
+      });
+      $('ddProfileBtn')?.addEventListener('click', () => {
+        $('userDropdown')?.classList.add('hidden');
+        openProfileModal();
       });
       $('ddProjectsBtn')?.addEventListener('click', () => {
         $('userDropdown')?.classList.add('hidden');
@@ -215,7 +276,12 @@
       projectsLockedView?.classList.add('hidden');
       projectsUnlockedView?.classList.remove('hidden');
       $('unlockedUserName').textContent = state.user.name;
+      if ($('unlockedUserHandle')) $('unlockedUserHandle').textContent = handle || state.user.email;
       $('unlockedUserProvider').textContent = (state.user.provider || 'email').toUpperCase();
+      if ($('unlockedUserAvatar')) {
+        $('unlockedUserAvatar').innerHTML = renderAvatarInner(state.user);
+        attachAvatarFallbacks($('unlockedUserAvatar'));
+      }
     } else {
       navAuthArea.innerHTML = `
         <button type="button" class="glass-btn glass-btn-primary glass-btn-sm" id="navLoginBtn">
@@ -472,25 +538,26 @@
       }
       container.innerHTML = `
         <table class="glass-table">
-          <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Provider</th><th>Logins</th><th>Last Login</th><th>Registered</th></tr></thead>
+          <thead><tr><th>User</th><th>Username</th><th>Email</th><th>Phone</th><th>Provider</th><th>Logins</th><th>Last Login</th></tr></thead>
           <tbody>
             ${d.users
               .map(
                 (u) => `
               <tr>
-                <td><strong>${escapeHtml(u.name)}</strong></td>
+                <td><div class="table-user-cell"><span class="table-avatar">${renderAvatarInner(u)}</span><strong>${escapeHtml(u.name)}</strong></div></td>
+                <td>@${escapeHtml(u.username || '—')}</td>
                 <td>${escapeHtml(u.email)}</td>
                 <td>${escapeHtml(u.phone || '—')}</td>
                 <td><span class="status-tag ok">${escapeHtml((u.linkedProviders || [u.provider]).join(', ').toUpperCase())}</span></td>
                 <td>${u.loginCount || 0}</td>
                 <td>${escapeHtml(formatDateIST(u.lastLoginAt))}</td>
-                <td>${escapeHtml(formatDateIST(u.createdAt))}</td>
               </tr>`
               )
               .join('')}
           </tbody>
         </table>
       `;
+      attachAvatarFallbacks(container);
       return;
     }
 
@@ -768,6 +835,7 @@
         const data = await api('/api/auth/login', {
           method: 'POST',
           body: JSON.stringify({
+            identifier: $('loginEmail').value.trim(),
             email: $('loginEmail').value.trim(),
             password: $('loginPassword').value,
             remember: $('loginRemember').checked,
@@ -807,6 +875,7 @@
           method: 'POST',
           body: JSON.stringify({
             name: $('regName').value.trim(),
+            username: $('regUsername')?.value.trim() || '',
             email: $('regEmail').value.trim(),
             phone: $('regPhone').value.trim(),
             password,
@@ -834,11 +903,12 @@
       const btn = $('forgotRequestBtn');
       setButtonLoading(btn, true, 'Generating code...');
       try {
-        const email = $('forgotEmail').value.trim();
+        const identifier = $('forgotEmail').value.trim();
         const data = await api('/api/auth/forgot-password', {
           method: 'POST',
-          body: JSON.stringify({ email }),
+          body: JSON.stringify({ identifier, email: identifier }),
         });
+        state.resolvedForgotEmail = data.email || identifier;
         setAlert('authAlert', data.message, 'success');
         $('forgotRequestForm')?.classList.add('hidden');
         $('forgotResetForm')?.classList.remove('hidden');
@@ -877,7 +947,7 @@
       const btn = $('forgotResetBtn');
       setButtonLoading(btn, true, 'Updating password...');
       try {
-        const email = $('forgotEmail').value.trim();
+        const email = state.resolvedForgotEmail || $('forgotEmail').value.trim();
         const data = await api('/api/auth/reset-password', {
           method: 'POST',
           body: JSON.stringify({
@@ -914,7 +984,9 @@
           body: JSON.stringify({
             provider: $('socialDemoProvider').value,
             name: $('socialDemoName').value.trim(),
+            username: $('socialDemoUsername')?.value.trim() || '',
             email: $('socialDemoEmail').value.trim(),
+            avatarUrl: $('socialDemoAvatar')?.value.trim() || '',
           }),
         });
         state.user = data.user;
@@ -924,8 +996,60 @@
         showToast(data.message, 'success');
         e.target.reset();
         document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
+        if (data.needsPasswordSetup) {
+          setTimeout(() => {
+            openProfileModal('Optional: set a portfolio password so you can also log in anytime using your @username & password!');
+          }, 450);
+        }
       } catch (err) {
         setAlert('socialDemoAlert', err.message, 'error');
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    });
+
+    // ---------- Live DP Preview & Form: Profile / Set Portfolio Password ----------
+    $('profileAvatarUrl')?.addEventListener('input', (e) => {
+      const preview = $('profileDpPreview');
+      if (!preview) return;
+      preview.innerHTML = renderAvatarInner({
+        name: $('profileName').value || state.user?.name || 'U',
+        avatarUrl: e.target.value.trim(),
+      });
+      attachAvatarFallbacks(preview);
+    });
+
+    $('profileForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setAlert('profileAlert', '');
+      const newPassword = $('profileNewPassword').value;
+      const confirmPassword = $('profileConfirmPassword').value;
+      if (newPassword && newPassword !== confirmPassword) {
+        setAlert('profileAlert', 'New password and confirm password do not match.', 'error');
+        return;
+      }
+      const btn = $('profileSaveBtn');
+      setButtonLoading(btn, true, 'Saving...');
+      try {
+        const data = await api('/api/auth/profile', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: $('profileName').value.trim(),
+            username: $('profileUsername').value.trim(),
+            phone: $('profilePhone').value.trim(),
+            avatarUrl: $('profileAvatarUrl').value.trim(),
+            newPassword,
+            confirmPassword,
+          }),
+        });
+        state.user = data.user;
+        renderAuthState();
+        $('profileNewPassword').value = '';
+        $('profileConfirmPassword').value = '';
+        setAlert('profileAlert', data.message, 'success');
+        showToast(data.message, 'success');
+      } catch (err) {
+        setAlert('profileAlert', err.message, 'error');
       } finally {
         setButtonLoading(btn, false);
       }
@@ -1049,6 +1173,9 @@
       handleSocialClick(params.get('oauth_demo'));
     } else if (params.get('auth_success')) {
       showToast('Signed in successfully! Projects are unlocked.', 'success');
+      if (params.get('setup_password') === '1') {
+        state.openPasswordSetupAfterBoot = true;
+      }
     }
     if ([...params.keys()].length) {
       window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
@@ -1080,6 +1207,10 @@
     }
 
     handleQueryFlags();
+    if (state.openPasswordSetupAfterBoot && state.user) {
+      state.openPasswordSetupAfterBoot = false;
+      openProfileModal('Welcome! Set a portfolio password below if you also want to log in with your @username & password.');
+    }
   }
 
   document.addEventListener('DOMContentLoaded', init);

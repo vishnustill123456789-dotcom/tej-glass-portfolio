@@ -90,15 +90,58 @@
     return actual === expected;
   }
 
+  function normalizeUsername(raw) {
+    return String(raw || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^@+/, '')
+      .replace(/[^a-z0-9._-]/g, '')
+      .slice(0, 32);
+  }
+
+  function sanitizeAvatarUrl(raw) {
+    const val = String(raw || '').trim();
+    if (!val) return '';
+    if (/^https?:\/\//i.test(val)) return val.slice(0, 600);
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(val) && val.length <= 250000) return val;
+    return '';
+  }
+
+  function generateUniqueUsername(store, preferred, email, excludeId = null) {
+    const baseRaw = normalizeUsername(preferred) || normalizeUsername(String(email || '').split('@')[0]) || 'user';
+    const base = baseRaw.length >= 3 ? baseRaw : `${baseRaw}user`;
+    let candidate = base;
+    let counter = 1;
+    while (store.users.some((u) => u.id !== excludeId && normalizeUsername(u.username || '') === candidate)) {
+      counter += 1;
+      candidate = `${base.slice(0, 26)}${counter}`;
+    }
+    return candidate;
+  }
+
+  function findUserByIdentifier(store, identifier) {
+    const raw = String(identifier || '').trim().toLowerCase();
+    if (!raw) return null;
+    const uname = normalizeUsername(raw);
+    return (
+      store.users.find((u) => u.email.toLowerCase() === raw) ||
+      store.users.find((u) => uname && normalizeUsername(u.username || '') === uname) ||
+      null
+    );
+  }
+
   function toPublicUser(u) {
     if (!u) return null;
     return {
       id: u.id,
       name: u.name,
+      username: u.username || (u.email ? u.email.split('@')[0] : ''),
       email: u.email,
       phone: u.phone || '',
       provider: u.provider || 'email',
       linkedProviders: Array.isArray(u.linkedProviders) ? u.linkedProviders : [u.provider || 'email'],
+      avatarUrl: u.avatarUrl || '',
+      hasPassword: Boolean(u.passwordHash),
       role: u.role || 'customer',
       createdAt: u.createdAt,
       lastLoginAt: u.lastLoginAt || u.createdAt,
@@ -182,10 +225,12 @@
           store.users.map((u) => ({
             UserID: u.id,
             Name: u.name,
+            Username: u.username || '',
             Email: u.email,
             Phone: u.phone || '',
             Provider: (u.provider || 'email').toUpperCase(),
             LinkedProviders: (u.linkedProviders || [u.provider || 'email']).join(', ').toUpperCase(),
+            ProfileDP: u.avatarUrl || '',
             Logins: u.loginCount || 0,
             RegisteredAt: u.createdAt,
             LastLoginAt: u.lastLoginAt,
@@ -293,12 +338,19 @@
 
     if (apiPath === '/api/auth/register' && method === 'POST') {
       const name = String(body.name || '').trim();
+      const requestedUsername = normalizeUsername(body.username);
       const email = String(body.email || '').trim().toLowerCase();
       const phone = String(body.phone || '').trim();
       const password = String(body.password || '');
       const confirmPassword = String(body.confirmPassword || '');
 
       if (name.length < 2) return jsonResponse({ error: 'Please enter your full name (at least 2 characters).' }, 400);
+      if (requestedUsername && requestedUsername.length < 3) {
+        return jsonResponse({ error: 'Username must be at least 3 characters (letters, numbers, . _ -).' }, 400);
+      }
+      if (requestedUsername && store.users.some((u) => normalizeUsername(u.username || '') === requestedUsername)) {
+        return jsonResponse({ error: `Username "@${requestedUsername}" is already taken.` }, 409);
+      }
       if (!isValidEmail(email)) return jsonResponse({ error: 'Please enter a valid email address.' }, 400);
       if (password.length < 6) return jsonResponse({ error: 'Password must be at least 6 characters long.' }, 400);
       if (confirmPassword && password !== confirmPassword) return jsonResponse({ error: 'Passwords do not match.' }, 400);
@@ -307,14 +359,17 @@
         return jsonResponse({ error: `An account with ${email} already exists. Please log in instead.` }, 409);
       }
 
+      const username = requestedUsername || generateUniqueUsername(store, '', email);
       const user = {
         id: genId('usr'),
         name,
+        username,
         email,
         phone,
         passwordHash: await hashPassword(password),
         provider: 'email',
         linkedProviders: ['email'],
+        avatarUrl: sanitizeAvatarUrl(body.avatarUrl),
         role: 'customer',
         createdAt: nowIso,
         lastLoginAt: nowIso,
@@ -330,7 +385,7 @@
         status: 'Success',
         timestamp: nowIso,
       });
-      addOutbox(store, 'email', 'new_registration', OWNER.email, `New Registration: ${name}`, `${name} (${email})`, true);
+      addOutbox(store, 'email', 'new_registration', OWNER.email, `New Registration: ${name}`, `@${username} (${email})`, true);
       saveStore(store);
       localStorage.setItem(SESSION_KEY, user.id);
 
@@ -341,21 +396,21 @@
     }
 
     if (apiPath === '/api/auth/login' && method === 'POST') {
-      const email = String(body.email || '').trim().toLowerCase();
+      const identifier = String(body.identifier || body.email || body.username || '').trim();
       const password = String(body.password || '');
-      const user = store.users.find((u) => u.email.toLowerCase() === email);
-      if (!user) return jsonResponse({ error: 'No account found with this email. Please register first.' }, 401);
+      const user = findUserByIdentifier(store, identifier);
+      if (!user) return jsonResponse({ error: 'No account found with that username or email. Please register first.' }, 401);
       if (!user.passwordHash) {
-        return jsonResponse({ error: `This account uses ${(user.linkedProviders || [user.provider]).join(', ').toUpperCase()}. Please use that button or Forgot Password.` }, 401);
+        return jsonResponse({ error: `This account uses ${(user.linkedProviders || [user.provider]).join(', ').toUpperCase()}. Sign in with that button, then set a portfolio password in your Profile.` }, 401);
       }
       const ok = await verifyPassword(password, user.passwordHash);
       if (!ok) {
         store.loginHistory.unshift({
           id: genId('log'),
           userName: user.name,
-          email,
+          email: user.email,
           eventType: 'Login Attempt',
-          method: 'EMAIL',
+          method: 'USERNAME/EMAIL',
           status: 'Failed (Wrong Password)',
           timestamp: nowIso,
         });
@@ -367,18 +422,52 @@
       store.loginHistory.unshift({
         id: genId('log'),
         userName: user.name,
-        email,
+        email: user.email,
         eventType: 'Login',
-        method: 'EMAIL',
+        method: 'USERNAME/EMAIL',
         status: 'Success',
         timestamp: nowIso,
       });
-      addOutbox(store, 'email', 'user_login', OWNER.email, `User Login: ${user.name}`, `${email} login #${user.loginCount}`, true);
+      addOutbox(store, 'email', 'user_login', OWNER.email, `User Login: ${user.name}`, `@${user.username} login #${user.loginCount}`, true);
       saveStore(store);
       localStorage.setItem(SESSION_KEY, user.id);
 
       return jsonResponse({
         message: `Welcome back, ${user.name}! Projects are unlocked.`,
+        user: toPublicUser(user),
+      });
+    }
+
+    if (apiPath === '/api/auth/profile' && method === 'POST') {
+      const user = getSessionUser(store);
+      if (!user) return jsonResponse({ error: 'Please log in first.' }, 401);
+      const name = String(body.name || user.name || '').trim();
+      const username = body.username !== undefined ? normalizeUsername(body.username) : user.username;
+      const phone = String(body.phone !== undefined ? body.phone : user.phone || '').trim();
+      const avatarUrl = body.avatarUrl !== undefined ? sanitizeAvatarUrl(body.avatarUrl) : user.avatarUrl;
+      const newPassword = String(body.newPassword || '');
+      const confirmPassword = String(body.confirmPassword || '');
+
+      if (name.length < 2) return jsonResponse({ error: 'Full name must be at least 2 characters.' }, 400);
+      if (username && username.length < 3) return jsonResponse({ error: 'Username must be at least 3 characters.' }, 400);
+      if (username && store.users.some((u) => u.id !== user.id && normalizeUsername(u.username || '') === username)) {
+        return jsonResponse({ error: `Username "@${username}" is already taken.` }, 409);
+      }
+      if (newPassword) {
+        if (newPassword.length < 6) return jsonResponse({ error: 'Password must be at least 6 characters.' }, 400);
+        if (confirmPassword && newPassword !== confirmPassword) return jsonResponse({ error: 'Passwords do not match.' }, 400);
+        user.passwordHash = await hashPassword(newPassword);
+        if (!user.linkedProviders.includes('email')) user.linkedProviders.push('email');
+      }
+      user.name = name;
+      user.username = username || generateUniqueUsername(store, '', user.email, user.id);
+      user.phone = phone;
+      user.avatarUrl = avatarUrl;
+      saveStore(store);
+      return jsonResponse({
+        message: newPassword
+          ? 'Profile & portfolio password saved! You can now log in using your @username or email + password.'
+          : 'Profile & DP updated!',
         user: toPublicUser(user),
       });
     }
@@ -389,9 +478,10 @@
     }
 
     if (apiPath === '/api/auth/forgot-password' && method === 'POST') {
-      const email = String(body.email || '').trim().toLowerCase();
-      const user = store.users.find((u) => u.email.toLowerCase() === email);
-      if (!user) return jsonResponse({ error: 'No account found with that email address.' }, 404);
+      const identifier = String(body.identifier || body.email || '').trim();
+      const user = findUserByIdentifier(store, identifier);
+      if (!user) return jsonResponse({ error: 'No account found with that username or email address.' }, 404);
+      const email = user.email;
       const otp = String(Math.floor(100000 + Math.random() * 900000));
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
       store.passwordResets.unshift({
@@ -409,6 +499,7 @@
       saveStore(store);
       return jsonResponse({
         message: '6-digit reset code generated! Use the preview code below (GitHub Pages static mode).',
+        email,
         expiresMinutes: 15,
         demoOtp: otp,
       });
@@ -447,7 +538,9 @@
     if (apiPath === '/api/auth/social-demo' && method === 'POST') {
       const provider = String(body.provider || '').toLowerCase();
       const name = String(body.name || '').trim();
+      const username = normalizeUsername(body.username);
       const email = String(body.email || '').trim().toLowerCase();
+      const avatarUrl = sanitizeAvatarUrl(body.avatarUrl);
       if (!['google', 'github', 'linkedin'].includes(provider)) {
         return jsonResponse({ error: 'Unsupported provider.' }, 400);
       }
@@ -461,11 +554,13 @@
         user = {
           id: genId('usr'),
           name,
+          username: generateUniqueUsername(store, username, email),
           email,
           phone: '',
           passwordHash: null,
           provider,
           linkedProviders: [provider],
+          avatarUrl,
           role: 'customer',
           createdAt: nowIso,
           lastLoginAt: nowIso,
@@ -474,6 +569,8 @@
         store.users.push(user);
       } else {
         if (!user.linkedProviders.includes(provider)) user.linkedProviders.push(provider);
+        user.username = user.username || generateUniqueUsername(store, username, email, user.id);
+        user.avatarUrl = avatarUrl || user.avatarUrl || '';
         user.lastLoginAt = nowIso;
         user.loginCount = (user.loginCount || 0) + 1;
       }
@@ -486,7 +583,7 @@
         status: 'Success',
         timestamp: nowIso,
       });
-      addOutbox(store, 'email', isNew ? 'new_registration' : 'user_login', OWNER.email, `${provider.toUpperCase()} Login: ${user.name}`, email, true);
+      addOutbox(store, 'email', isNew ? 'new_registration' : 'user_login', OWNER.email, `${provider.toUpperCase()} Login: ${user.name}`, `@${user.username} • ${email}`, true);
       saveStore(store);
       localStorage.setItem(SESSION_KEY, user.id);
       return jsonResponse({
@@ -494,6 +591,7 @@
           ? `Registered & signed in with ${provider.toUpperCase()}!`
           : `Welcome back, ${user.name}! Signed in with ${provider.toUpperCase()}.`,
         user: toPublicUser(user),
+        needsPasswordSetup: !user.passwordHash,
       });
     }
 

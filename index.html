@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tej • Transparent Glass Portfolio</title>
+  <meta name="description" content="Responsive transparent glassmorphism portfolio by Tej. Connect via 7619397346 or tejvg24@gmail.com. Sign in with Email, Google, GitHub, or LinkedIn to unlock projects." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Layered Animated Aurora Glass Background -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+    <div class="grid-overlay"></div>
+    <div class="noise-overlay"></div>
+  </div>
+
+  <!-- Floating Glass Navigation Bar -->
+  <header class="nav-wrapper">
+    <nav class="glass-nav" aria-label="Main navigation">
+      <a href="#home" class="brand-pill" aria-label="Tej Portfolio Home">
+        <span class="brand-orb">T</span>
+        <span class="brand-text">Tej<span class="accent-dot">.</span></span>
+      </a>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#home" class="nav-pill active" data-section="home">Home</a></li>
+        <li><a href="#about" class="nav-pill" data-section="about">About</a></li>
+        <li><a href="#skills" class="nav-pill" data-section="skills">Skills</a></li>
+        <li>
+          <a href="#projects" class="nav-pill" data-section="projects" id="navProjectsLink">
+            Projects
+            <span class="nav-lock-badge" id="navLockBadge" title="Login required">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </span>
+          </a>
+        </li>
+        <li><a href="#contact" class="nav-pill" data-section="contact">Contact</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button type="button" class="glass-icon-btn" id="themeToggleBtn" title="Switch glass theme" aria-label="Toggle light/dark glass theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+
+        <button type="button" class="glass-btn glass-btn-sm hide-xs" id="adminBtn" title="Owner Admin & Excel Reports">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h8M8 9h2"/></svg>
+          <span>Excel</span>
+        </button>
+
+        <!-- Auth Slot (Logged Out vs Logged In) -->
+        <div id="navAuthArea">
+          <button type="button" class="glass-btn glass-btn-primary glass-btn-sm" id="navLoginBtn">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            <span>Login</span>
+          </button>
+        </div>
+
+        <button type="button" class="glass-icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Glass Drawer -->
+    <div class="mobile-drawer glass-panel" id="mobileDrawer" aria-hidden="true">
+      <a href="#home" class="drawer-link" data-section="home">Home</a>
+      <a href="#about" class="drawer-link" data-section="about">About</a>
+      <a href="#skills" class="drawer-link" data-section="skills">Skills</a>
+      <a href="#projects" class="drawer-link" data-section="projects" id="drawerProjectsLink">Projects <span class="badge-mini" id="drawerLockLabel">Locked</span></a>
+      <a href="#contact" class="drawer-link" data-section="contact">Contact</a>
+      <div class="drawer-divider"></div>
+      <button type="button" class="glass-btn w-full" id="mobileAdminBtn">Owner Excel Panel</button>
+      <button type="button" class="glass-btn glass-btn-primary w-full" id="mobileAuthBtn">Login / Sign Up</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO SECTION -->
+    <section id="home" class="section hero-section">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="glass-chip status-chip">
+            <span class="pulse-dot"></span>
+            <span>Available for freelance &amp; full-stack builds</span>
+          </div>
+
+          <h1 class="hero-title">
+            Crafting <span class="gradient-text">Transparent</span><br />
+            Digital Experiences.
+          </h1>
+
+          <p class="hero-lead">
+            Hi, I’m <strong>Tej</strong> — a full-stack web developer &amp; UI designer building
+            responsive, modern, frosted-glass web apps with secure authentication, real-time
+            notifications, and seamless performance.
+          </p>
+
+          <div class="hero-cta-row">
+            <button type="button" class="glass-btn glass-btn-primary glass-btn-lg" id="heroProjectsBtn">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              <span>Explore Projects</span>
+            </button>
+            <a href="#contact" class="glass-btn glass-btn-lg">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>Contact Me</span>
+            </a>
+          </div>
+
+          <div class="hero-contact-pills">
+            <a href="tel:7619397346" class="glass-chip contact-chip">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <span>7619397346</span>
+            </a>
+            <a href="mailto:tejvg24@gmail.com" class="glass-chip contact-chip">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              <span>tejvg24@gmail.com</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Floating Glass Showcase Visual -->
+        <div class="hero-visual">
+          <div class="glass-panel showcase-card">
+            <div class="showcase-header">
+              <div class="window-dots"><span></span><span></span><span></span></div>
+              <span class="mono-label">tej.portfolio.tsx</span>
+            </div>
+            <div class="showcase-body">
+              <div class="code-line"><span class="tok-k">const</span> <span class="tok-v">portfolio</span> = {</div>
+              <div class="code-line indent"><span class="tok-p">owner</span>: <span class="tok-s">"Tej"</span>,</div>
+              <div class="code-line indent"><span class="tok-p">theme</span>: <span class="tok-s">"Transparent Glass UI"</span>,</div>
+              <div class="code-line indent"><span class="tok-p">auth</span>: [<span class="tok-s">"Google"</span>, <span class="tok-s">"GitHub"</span>, <span class="tok-s">"LinkedIn"</span>],</div>
+              <div class="code-line indent"><span class="tok-p">alerts</span>: [<span class="tok-s">"Email"</span>, <span class="tok-s">"SMS"</span>, <span class="tok-s">"Excel .xlsx"</span>],</div>
+              <div class="code-line indent"><span class="tok-p">projects</span>: <span class="tok-v" id="heroProjectAccessLabel">"Login to Unlock"</span></div>
+              <div class="code-line">};</div>
+            </div>
+
+            <div class="showcase-stats">
+              <div class="mini-glass-stat">
+                <div class="stat-num" id="statProjectsCount">6+</div>
+                <div class="stat-lbl">Featured Builds</div>
+              </div>
+              <div class="mini-glass-stat">
+                <div class="stat-num">100%</div>
+                <div class="stat-lbl">Responsive</div>
+              </div>
+              <div class="mini-glass-stat">
+                <div class="stat-num">24/7</div>
+                <div class="stat-lbl">Instant Alerts</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Badges -->
+          <div class="float-badge badge-top-right glass-panel">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span>Scrypt Auth + OAuth</span>
+          </div>
+          <div class="float-badge badge-bottom-left glass-panel">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>Auto Excel Reports</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT SECTION -->
+    <section id="about" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="glass-chip eyebrow">About Me</span>
+          <h2 class="section-title">Designed with clarity, engineered for reliability</h2>
+          <p class="section-sub">Every interaction is thoughtfully crafted — from silky glass buttons to encrypted user authentication and automated customer tracking.</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="glass-panel bento-card bento-wide">
+            <div class="card-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </div>
+            <h3>End-to-End Web Experiences</h3>
+            <p>
+              I build fast, responsive web applications that look stunning on phones, tablets, and desktops.
+              Whether you need a sleek glassmorphic portfolio, a customer portal with login/registration,
+              or automated email &amp; Excel reporting pipelines, I deliver clean, maintainable solutions.
+            </p>
+            <div class="pill-group">
+              <span class="glass-tag">UI/UX Architecture</span>
+              <span class="glass-tag">Full-Stack Node.js</span>
+              <span class="glass-tag">Auth &amp; OAuth 2.0</span>
+              <span class="glass-tag">Excel Automation</span>
+            </div>
+          </article>
+
+          <article class="glass-panel bento-card">
+            <div class="card-icon accent-violet">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>Secure Customer Access</h3>
+            <p>
+              Passwords are never stored in plaintext. Accounts use salted <code>scrypt</code> hashing,
+              HTTP-only signed session cookies, and expiring 6-digit OTP codes for safe password resets.
+            </p>
+          </article>
+
+          <article class="glass-panel bento-card">
+            <div class="card-icon accent-emerald">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            </div>
+            <h3>Direct Alerts &amp; Spreadsheets</h3>
+            <p>
+              Every registration, login, password reset, and contact submission updates your multi-sheet
+              <code>.xlsx</code> workbook and notifies <strong>tejvg24@gmail.com</strong> &amp; <strong>7619397346</strong>.
+            </p>
+          </article>
+
+          <article class="glass-panel bento-card bento-wide">
+            <div class="card-icon accent-amber">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </div>
+            <h3>Glassmorphic, Fast &amp; Responsive</h3>
+            <p>
+              Translucent panels with calibrated backdrop blur, crisp specular edges, keyboard accessibility,
+              and fluid mobile drawers ensure effortless browsing across every screen size and theme preference.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKILLS SECTION -->
+    <section id="skills" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="glass-chip eyebrow">Tech Stack</span>
+          <h2 class="section-title">Tools &amp; capabilities</h2>
+        </div>
+
+        <div class="skills-grid">
+          <div class="glass-panel skill-card">
+            <h3>Frontend &amp; Glass UI</h3>
+            <div class="skill-tags">
+              <span class="glass-tag">HTML5</span>
+              <span class="glass-tag">CSS3 / Glassmorphism</span>
+              <span class="glass-tag">JavaScript (ES2024)</span>
+              <span class="glass-tag">React</span>
+              <span class="glass-tag">TypeScript</span>
+              <span class="glass-tag">Responsive Layouts</span>
+              <span class="glass-tag">Tailwind CSS</span>
+            </div>
+          </div>
+
+          <div class="glass-panel skill-card">
+            <h3>Backend &amp; Security</h3>
+            <div class="skill-tags">
+              <span class="glass-tag">Node.js</span>
+              <span class="glass-tag">Express</span>
+              <span class="glass-tag">REST APIs</span>
+              <span class="glass-tag">OAuth 2.0 (Google / GitHub / LinkedIn)</span>
+              <span class="glass-tag">Scrypt Hashing</span>
+              <span class="glass-tag">JWT / Signed Cookies</span>
+              <span class="glass-tag">OTP Reset Flows</span>
+            </div>
+          </div>
+
+          <div class="glass-panel skill-card">
+            <h3>Automation &amp; Cloud</h3>
+            <div class="skill-tags">
+              <span class="glass-tag">Nodemailer (SMTP)</span>
+              <span class="glass-tag">ExcelJS (.xlsx Reports)</span>
+              <span class="glass-tag">SMS (Fast2SMS / Twilio)</span>
+              <span class="glass-tag">WhatsApp Links</span>
+              <span class="glass-tag">Git &amp; GitHub</span>
+              <span class="glass-tag">PostgreSQL / MongoDB</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GATED PROJECTS SECTION -->
+    <section id="projects" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="glass-chip eyebrow">Showcase</span>
+          <h2 class="section-title">Featured Projects</h2>
+          <p class="section-sub" id="projectsSectionSub">
+            Sign in to unlock full project case studies, tech stacks, architecture highlights, and previews.
+          </p>
+        </div>
+
+        <!-- LOCKED STATE (Shown when logged out) -->
+        <div id="projectsLockedView" class="projects-locked-wrapper">
+          <div class="blurred-project-grid" aria-hidden="true">
+            <div class="glass-panel skeleton-project">
+              <div class="skel-banner grad-1"></div>
+              <div class="skel-line w-70"></div>
+              <div class="skel-line w-95"></div>
+              <div class="skel-line w-55"></div>
+            </div>
+            <div class="glass-panel skeleton-project">
+              <div class="skel-banner grad-2"></div>
+              <div class="skel-line w-65"></div>
+              <div class="skel-line w-90"></div>
+              <div class="skel-line w-50"></div>
+            </div>
+            <div class="glass-panel skeleton-project">
+              <div class="skel-banner grad-3"></div>
+              <div class="skel-line w-75"></div>
+              <div class="skel-line w-85"></div>
+              <div class="skel-line w-60"></div>
+            </div>
+          </div>
+
+          <div class="glass-panel lock-overlay-card">
+            <div class="lock-orb">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>Login to Unlock My Projects</h3>
+            <p>
+              To view all <strong id="lockedCountText">6</strong> curated projects and case studies,
+              please log in or create a free customer account using Email, Google, GitHub, or LinkedIn.
+            </p>
+            <div class="lock-cta-group">
+              <button type="button" class="glass-btn glass-btn-primary" data-open-auth="login">
+                Login Now
+              </button>
+              <button type="button" class="glass-btn" data-open-auth="register">
+                Create Account
+              </button>
+            </div>
+            <div class="lock-social-divider"><span>or continue instantly with</span></div>
+            <div class="social-pill-row">
+              <button type="button" class="glass-btn social-btn" data-social="google">
+                <svg viewBox="0 0 24 24" width="16" height="16"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.2-1.5 3.6-5.5 3.6-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3 14.7 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.8 0 9.6-4.1 9.6-9.8 0-.7-.1-1.2-.2-1.7H12z"/></svg>
+                Google
+              </button>
+              <button type="button" class="glass-btn social-btn" data-social="github">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.5 2.87 8.32 6.84 9.67.5.1.68-.22.68-.49 0-.24-.01-1.04-.01-1.88-2.78.62-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.85.09-.67.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.72 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.9-1.32 2.74-1.05 2.74-1.05.55 1.42.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.8 0 .27.18.6.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"/></svg>
+                GitHub
+              </button>
+              <button type="button" class="glass-btn social-btn" data-social="linkedin">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="#0A66C2"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+                LinkedIn
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- UNLOCKED STATE (Shown after login) -->
+        <div id="projectsUnlockedView" class="hidden">
+          <div class="glass-panel unlocked-banner">
+            <div class="unlocked-info">
+              <span class="unlock-dot"></span>
+              <span>Projects unlocked for <strong id="unlockedUserName">Guest</strong> (<span id="unlockedUserProvider">EMAIL</span>)</span>
+            </div>
+            <div class="filter-pills" id="projectFilters" role="tablist" aria-label="Filter projects">
+              <button type="button" class="filter-pill active" data-category="All">All</button>
+              <button type="button" class="filter-pill" data-category="Full Stack">Full Stack</button>
+              <button type="button" class="filter-pill" data-category="Web Apps">Web Apps</button>
+              <button type="button" class="filter-pill" data-category="UI/UX">UI/UX</button>
+              <button type="button" class="filter-pill" data-category="Mobile">Mobile</button>
+            </div>
+          </div>
+
+          <div class="projects-grid" id="projectsGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT SECTION -->
+    <section id="contact" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="glass-chip eyebrow">Get In Touch</span>
+          <h2 class="section-title">Let’s build something remarkable</h2>
+          <p class="section-sub">
+            Fill out the form below — your message is sent straight to <strong>tejvg24@gmail.com</strong> &amp; <strong>7619397346</strong>.
+          </p>
+        </div>
+
+        <div class="contact-grid">
+          <div class="contact-info-col">
+            <div class="glass-panel contact-card">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              </div>
+              <div>
+                <h3>Phone &amp; WhatsApp</h3>
+                <a href="tel:7619397346" class="contact-value">+91 7619397346</a>
+                <div class="mini-actions">
+                  <a href="tel:7619397346" class="glass-btn glass-btn-xs">Call</a>
+                  <a href="https://wa.me/917619397346" target="_blank" rel="noopener" class="glass-btn glass-btn-xs">WhatsApp</a>
+                  <a href="sms:7619397346" class="glass-btn glass-btn-xs">SMS</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-panel contact-card">
+              <div class="card-icon accent-violet">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              </div>
+              <div>
+                <h3>Email</h3>
+                <a href="mailto:tejvg24@gmail.com" class="contact-value">tejvg24@gmail.com</a>
+                <div class="mini-actions">
+                  <a href="mailto:tejvg24@gmail.com" class="glass-btn glass-btn-xs">Send Email</a>
+                  <button type="button" class="glass-btn glass-btn-xs" id="copyEmailBtn">Copy</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-panel contact-note">
+              <h4>Instant Alert System</h4>
+              <p>
+                Every inquiry is saved securely to your Excel report, routed to
+                <strong>tejvg24@gmail.com</strong> (when SMTP is enabled), and gives visitors
+                one-tap WhatsApp/SMS handoff to <strong>7619397346</strong>.
+              </p>
+              <div class="integration-pills" id="publicIntegrationStatus"></div>
+            </div>
+          </div>
+
+          <div class="glass-panel contact-form-panel">
+            <form id="contactForm" novalidate>
+              <div class="form-row-2">
+                <label class="field">
+                  <span>Full Name *</span>
+                  <input type="text" name="name" id="contactName" placeholder="Your name" required />
+                </label>
+                <label class="field">
+                  <span>Phone Number</span>
+                  <input type="tel" name="phone" id="contactPhone" placeholder="e.g. 9876543210" />
+                </label>
+              </div>
+
+              <div class="form-row-2">
+                <label class="field">
+                  <span>Email Address *</span>
+                  <input type="email" name="email" id="contactEmail" placeholder="you@example.com" required />
+                </label>
+                <label class="field">
+                  <span>Subject</span>
+                  <input type="text" name="subject" id="contactSubject" placeholder="Website / Project Inquiry" />
+                </label>
+              </div>
+
+              <label class="field">
+                <span>Message *</span>
+                <textarea name="message" id="contactMessage" rows="5" placeholder="Tell me about your project, timeline, or question..." required></textarea>
+              </label>
+
+              <div class="form-alert hidden" id="contactAlert"></div>
+
+              <button type="submit" class="glass-btn glass-btn-primary w-full glass-btn-lg" id="contactSubmitBtn">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                <span>Send Message to Tej</span>
+              </button>
+            </form>
+
+            <!-- Post-submit instant WhatsApp / SMS / Email handoff -->
+            <div id="contactSuccessBox" class="contact-success hidden">
+              <div class="success-icon">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <h3>Message Submitted!</h3>
+              <p id="contactSuccessMsg">Your message has been logged for Tej.</p>
+              <div class="quick-send-row">
+                <a id="quickWhatsappLink" href="#" target="_blank" rel="noopener" class="glass-btn glass-btn-primary glass-btn-sm">
+                  Send via WhatsApp
+                </a>
+                <a id="quickSmsLink" href="#" class="glass-btn glass-btn-sm">
+                  Send SMS (7619397346)
+                </a>
+                <a id="quickMailLink" href="#" class="glass-btn glass-btn-sm">
+                  Open Email App
+                </a>
+              </div>
+              <button type="button" class="link-btn" id="sendAnotherMsgBtn">Send another message</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner glass-panel">
+      <div>
+        <strong>Tej.</strong> <span class="muted">© <span id="yearNow">2026</span> • Crafted with Transparent Glassmorphism</span>
+      </div>
+      <div class="footer-links">
+        <a href="tel:7619397346">7619397346</a>
+        <span>•</span>
+        <a href="mailto:tejvg24@gmail.com">tejvg24@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============ TRANSPARENT GLASS AUTH MODAL (Login / Register / Forgot Password / Social) ============ -->
+  <div class="modal-backdrop hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="glass-modal glass-panel">
+      <button type="button" class="modal-close glass-icon-btn" data-close-modal="authModal" aria-label="Close popup">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+
+      <div class="modal-header">
+        <div class="modal-orb">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h2 id="authModalTitle">Welcome to Tej Portfolio</h2>
+        <p id="authModalSubtitle">Sign in to view all projects and case studies.</p>
+      </div>
+
+      <!-- Segmented Glass Tabs -->
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Login</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">Register</button>
+        <button type="button" class="auth-tab" data-auth-tab="forgot">Forgot Password</button>
+      </div>
+
+      <!-- Social Login Buttons (Google / GitHub / LinkedIn) -->
+      <div class="social-auth-block" id="socialAuthBlock">
+        <div class="social-grid-3">
+          <button type="button" class="glass-btn social-btn" data-social="google">
+            <svg viewBox="0 0 24 24" width="17" height="17"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.2-1.5 3.6-5.5 3.6-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3 14.7 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.8 0 9.6-4.1 9.6-9.8 0-.7-.1-1.2-.2-1.7H12z"/></svg>
+            <span>Google</span>
+          </button>
+          <button type="button" class="glass-btn social-btn" data-social="github">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.5 2.87 8.32 6.84 9.67.5.1.68-.22.68-.49 0-.24-.01-1.04-.01-1.88-2.78.62-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.85.09-.67.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.72 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.9-1.32 2.74-1.05 2.74-1.05.55 1.42.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.8 0 .27.18.6.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"/></svg>
+            <span>GitHub</span>
+          </button>
+          <button type="button" class="glass-btn social-btn" data-social="linkedin">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="#0A66C2"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+            <span>LinkedIn</span>
+          </button>
+        </div>
+        <div class="lock-social-divider"><span>or use email &amp; password</span></div>
+      </div>
+
+      <div class="form-alert hidden" id="authAlert"></div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" class="auth-form" novalidate>
+        <label class="field">
+          <span>Email Address</span>
+          <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password" required />
+            <button type="button" class="pwd-toggle" data-toggle-pwd="loginPassword" aria-label="Show password">Show</button>
+          </div>
+        </label>
+        <div class="form-meta-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="loginRemember" checked />
+            <span>Keep me logged in</span>
+          </label>
+          <button type="button" class="link-btn" data-auth-tab="forgot">Forgot password?</button>
+        </div>
+        <button type="submit" class="glass-btn glass-btn-primary w-full" id="loginSubmitBtn">
+          Login &amp; View Projects
+        </button>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="registerForm" class="auth-form hidden" novalidate>
+        <label class="field">
+          <span>Full Name *</span>
+          <input type="text" id="regName" placeholder="e.g. Kiran Kumar" autocomplete="name" required />
+        </label>
+        <div class="form-row-2">
+          <label class="field">
+            <span>Email Address *</span>
+            <input type="email" id="regEmail" placeholder="you@example.com" autocomplete="email" required />
+          </label>
+          <label class="field">
+            <span>Phone Number</span>
+            <input type="tel" id="regPhone" placeholder="e.g. 9876543210" autocomplete="tel" />
+          </label>
+        </div>
+        <div class="form-row-2">
+          <label class="field">
+            <span>Password *</span>
+            <div class="password-wrap">
+              <input type="password" id="regPassword" placeholder="Min 6 chars" autocomplete="new-password" required />
+              <button type="button" class="pwd-toggle" data-toggle-pwd="regPassword" aria-label="Show password">Show</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>Confirm *</span>
+            <input type="password" id="regConfirm" placeholder="Repeat password" autocomplete="new-password" required />
+          </label>
+        </div>
+        <button type="submit" class="glass-btn glass-btn-primary w-full" id="registerSubmitBtn">
+          Create Account &amp; Unlock
+        </button>
+        <p class="tiny-note">New registrations notify Tej (<strong>tejvg24@gmail.com</strong>) automatically. Passwords are stored securely with salted hashing.</p>
+      </form>
+
+      <!-- FORGOT PASSWORD FLOW -->
+      <div id="forgotFormWrap" class="auth-form hidden">
+        <form id="forgotRequestForm" novalidate>
+          <p class="helper-text">
+            Enter your registered email to receive a 6-digit reset code. Tej also receives an updated
+            Excel report (<code>Password Resets</code> sheet) — plaintext passwords are never shared.
+          </p>
+          <label class="field">
+            <span>Registered Email *</span>
+            <input type="email" id="forgotEmail" placeholder="you@example.com" required />
+          </label>
+          <button type="submit" class="glass-btn glass-btn-primary w-full" id="forgotRequestBtn">
+            Send 6-Digit Reset Code
+          </button>
+        </form>
+
+        <div id="demoOtpNotice" class="demo-otp-box hidden">
+          <span>Demo Mode Reset Code (SMTP not configured):</span>
+          <strong id="demoOtpValue">000000</strong>
+        </div>
+
+        <form id="forgotResetForm" class="hidden" novalidate>
+          <div class="form-row-2">
+            <label class="field">
+              <span>6-Digit Reset Code *</span>
+              <input type="text" id="resetOtp" maxlength="6" placeholder="123456" required />
+            </label>
+            <label class="field">
+              <span>New Password *</span>
+              <input type="password" id="resetNewPassword" placeholder="Min 6 chars" required />
+            </label>
+          </div>
+          <label class="field">
+            <span>Confirm New Password *</span>
+            <input type="password" id="resetConfirmPassword" placeholder="Repeat new password" required />
+          </label>
+          <button type="submit" class="glass-btn glass-btn-primary w-full" id="forgotResetBtn">
+            Update Password
+          </button>
+          <button type="button" class="link-btn center-link" id="resetBackBtn">Request a different code</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SOCIAL DEMO OAUTH MODAL (Used when OAuth keys not set in .env) ============ -->
+  <div class="modal-backdrop hidden" id="socialDemoModal" role="dialog" aria-modal="true" aria-labelledby="socialDemoTitle">
+    <div class="glass-modal glass-panel modal-sm">
+      <button type="button" class="modal-close glass-icon-btn" data-close-modal="socialDemoModal" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div class="modal-header">
+        <div class="modal-orb" id="socialDemoOrb">G</div>
+        <h2 id="socialDemoTitle">Continue with Google</h2>
+        <p class="tiny-note warning-pill">Demo OAuth Preview — add real client keys in <code>.env</code> for live redirect login.</p>
+      </div>
+      <div class="form-alert hidden" id="socialDemoAlert"></div>
+      <form id="socialDemoForm" novalidate>
+        <input type="hidden" id="socialDemoProvider" value="google" />
+        <label class="field">
+          <span>Your Name</span>
+          <input type="text" id="socialDemoName" placeholder="Enter your name" required />
+        </label>
+        <label class="field">
+          <span>Account Email</span>
+          <input type="email" id="socialDemoEmail" placeholder="you@gmail.com" required />
+        </label>
+        <button type="submit" class="glass-btn glass-btn-primary w-full" id="socialDemoSubmitBtn">
+          Approve &amp; Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ PROJECT DETAIL MODAL ============ -->
+  <div class="modal-backdrop hidden" id="projectModal" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+    <div class="glass-modal glass-panel modal-lg">
+      <button type="button" class="modal-close glass-icon-btn" data-close-modal="projectModal" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div id="projectModalContent"></div>
+    </div>
+  </div>
+
+  <!-- ============ OWNER ADMIN & EXCEL MODAL ============ -->
+  <div class="modal-backdrop hidden" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+    <div class="glass-modal glass-panel modal-xl">
+      <button type="button" class="modal-close glass-icon-btn" data-close-modal="adminModal" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+
+      <!-- Admin Login View -->
+      <div id="adminLoginView">
+        <div class="modal-header">
+          <div class="modal-orb">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <h2 id="adminModalTitle">Owner Admin &amp; Excel Hub</h2>
+          <p>Sign in with your owner credentials to view users, login logs, password resets, messages, and download or email the Excel workbook.</p>
+        </div>
+        <div class="form-alert hidden" id="adminLoginAlert"></div>
+        <form id="adminLoginForm" class="admin-login-form" novalidate>
+          <label class="field">
+            <span>Owner Email</span>
+            <input type="email" id="adminEmailInput" value="tejvg24@gmail.com" required />
+          </label>
+          <label class="field">
+            <span>Admin Password</span>
+            <input type="password" id="adminPasswordInput" placeholder="Enter admin password" required />
+          </label>
+          <button type="submit" class="glass-btn glass-btn-primary w-full" id="adminLoginSubmitBtn">Unlock Dashboard</button>
+          <p class="tiny-note">Default local dev password is set in <code>.env.example</code> (change <code>ADMIN_PASSWORD</code> in <code>.env</code> before deploying).</p>
+        </form>
+      </div>
+
+      <!-- Admin Dashboard View -->
+      <div id="adminDashboardView" class="hidden">
+        <div class="admin-top-bar">
+          <div>
+            <h2>Owner Dashboard &amp; Excel Reports</h2>
+            <p class="muted">Live tracking for <strong>tejvg24@gmail.com</strong> • <strong>7619397346</strong></p>
+          </div>
+          <div class="admin-action-row">
+            <a href="/api/admin/export-excel" class="glass-btn glass-btn-primary glass-btn-sm" id="downloadExcelBtn">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download .xlsx
+            </a>
+            <button type="button" class="glass-btn glass-btn-sm" id="emailExcelBtn">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              Email Excel Report
+            </button>
+            <button type="button" class="glass-btn glass-btn-sm" id="adminRefreshBtn">Refresh</button>
+            <button type="button" class="glass-btn glass-btn-sm" id="adminLogoutBtn">Sign Out</button>
+          </div>
+        </div>
+
+        <div class="admin-stats-grid" id="adminStatsGrid"></div>
+
+        <div class="admin-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-admin-tab="users">Users</button>
+          <button type="button" class="auth-tab" data-admin-tab="logins">Login History</button>
+          <button type="button" class="auth-tab" data-admin-tab="resets">Password Resets</button>
+          <button type="button" class="auth-tab" data-admin-tab="messages">Messages</button>
+          <button type="button" class="auth-tab" data-admin-tab="outbox">Email/SMS Outbox</button>
+          <button type="button" class="auth-tab" data-admin-tab="integrations">Integrations</button>
+        </div>
+
+        <div class="admin-table-wrap" id="adminTabContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Queue -->
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="./projects-data.js"></script>
+  <script src="./pages-adapter.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

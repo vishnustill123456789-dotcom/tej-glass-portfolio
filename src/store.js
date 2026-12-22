@@ -65,6 +65,7 @@ function toPublicUser(user) {
   return {
     id: user.id,
     name: user.name,
+    username: user.username || (user.email ? user.email.split('@')[0] : ''),
     email: user.email,
     phone: user.phone || '',
     provider: user.provider || 'email',
@@ -76,6 +77,45 @@ function toPublicUser(user) {
     lastLoginAt: user.lastLoginAt || user.createdAt,
     loginCount: user.loginCount || 0,
   };
+}
+
+function normalizeUsername(raw) {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^@+/, '')
+    .replace(/[^a-z0-9._-]/g, '')
+    .slice(0, 32);
+}
+
+function findUserByUsername(username) {
+  const store = loadStore();
+  const norm = normalizeUsername(username);
+  if (!norm) return null;
+  return store.users.find((u) => normalizeUsername(u.username || '') === norm) || null;
+}
+
+function findUserByIdentifier(identifier) {
+  const raw = String(identifier || '').trim().toLowerCase();
+  if (!raw) return null;
+  return findUserByEmail(raw) || findUserByUsername(raw);
+}
+
+function generateUniqueUsername(preferred, email, excludeUserId = null) {
+  const store = loadStore();
+  const baseRaw = normalizeUsername(preferred) || normalizeUsername(String(email || '').split('@')[0]) || 'user';
+  const base = baseRaw.length >= 3 ? baseRaw : `${baseRaw}user`;
+  let candidate = base;
+  let counter = 1;
+  while (
+    store.users.some(
+      (u) => u.id !== excludeUserId && normalizeUsername(u.username || '') === candidate
+    )
+  ) {
+    counter += 1;
+    candidate = `${base.slice(0, 26)}${counter}`;
+  }
+  return candidate;
 }
 
 function findUserByEmail(email) {
@@ -186,6 +226,10 @@ module.exports = {
   persistStore,
   toPublicUser,
   findUserByEmail,
+  findUserByUsername,
+  findUserByIdentifier,
+  generateUniqueUsername,
+  normalizeUsername,
   findUserById,
   addUser,
   updateUser,

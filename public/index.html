@@ -359,8 +359,11 @@
         <div id="projectsUnlockedView" class="hidden">
           <div class="glass-panel unlocked-banner">
             <div class="unlocked-info">
-              <span class="unlock-dot"></span>
-              <span>Projects unlocked for <strong id="unlockedUserName">Guest</strong> (<span id="unlockedUserProvider">EMAIL</span>)</span>
+              <span class="unlocked-avatar" id="unlockedUserAvatar" aria-hidden="true">U</span>
+              <div>
+                <span>Projects unlocked for <strong id="unlockedUserName">Guest</strong></span>
+                <span class="unlocked-meta"><span id="unlockedUserHandle"></span> • <span id="unlockedUserProvider">EMAIL</span></span>
+              </div>
             </div>
             <div class="filter-pills" id="projectFilters" role="tablist" aria-label="Filter projects">
               <button type="button" class="filter-pill active" data-category="All">All</button>
@@ -551,8 +554,8 @@
       <!-- LOGIN FORM -->
       <form id="loginForm" class="auth-form" novalidate>
         <label class="field">
-          <span>Email Address</span>
-          <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email" required />
+          <span>Username or Email</span>
+          <input type="text" id="loginEmail" placeholder="username or you@example.com" autocomplete="username" required />
         </label>
         <label class="field">
           <span>Password</span>
@@ -571,14 +574,21 @@
         <button type="submit" class="glass-btn glass-btn-primary w-full" id="loginSubmitBtn">
           Login &amp; View Projects
         </button>
+        <p class="tiny-note">Signed up via Google, GitHub, or LinkedIn? Sign in above, then set a portfolio password in your Profile to log in with username &amp; password anytime.</p>
       </form>
 
       <!-- REGISTER FORM -->
       <form id="registerForm" class="auth-form hidden" novalidate>
-        <label class="field">
-          <span>Full Name *</span>
-          <input type="text" id="regName" placeholder="e.g. Kiran Kumar" autocomplete="name" required />
-        </label>
+        <div class="form-row-2">
+          <label class="field">
+            <span>Full Name *</span>
+            <input type="text" id="regName" placeholder="e.g. Kiran Kumar" autocomplete="name" required />
+          </label>
+          <label class="field">
+            <span>Username</span>
+            <input type="text" id="regUsername" placeholder="e.g. kiran_dev" autocomplete="username" />
+          </label>
+        </div>
         <div class="form-row-2">
           <label class="field">
             <span>Email Address *</span>
@@ -616,8 +626,8 @@
             Excel report (<code>Password Resets</code> sheet) — plaintext passwords are never shared.
           </p>
           <label class="field">
-            <span>Registered Email *</span>
-            <input type="email" id="forgotEmail" placeholder="you@example.com" required />
+            <span>Username or Registered Email *</span>
+            <input type="text" id="forgotEmail" placeholder="username or you@example.com" required />
           </label>
           <button type="submit" class="glass-btn glass-btn-primary w-full" id="forgotRequestBtn">
             Send 6-Digit Reset Code
@@ -667,16 +677,81 @@
       <div class="form-alert hidden" id="socialDemoAlert"></div>
       <form id="socialDemoForm" novalidate>
         <input type="hidden" id="socialDemoProvider" value="google" />
+        <div class="form-row-2">
+          <label class="field">
+            <span>Full Name *</span>
+            <input type="text" id="socialDemoName" placeholder="Enter your name" required />
+          </label>
+          <label class="field">
+            <span>Username</span>
+            <input type="text" id="socialDemoUsername" placeholder="e.g. tej_dev" />
+          </label>
+        </div>
         <label class="field">
-          <span>Your Name</span>
-          <input type="text" id="socialDemoName" placeholder="Enter your name" required />
+          <span>Account Email *</span>
+          <input type="email" id="socialDemoEmail" placeholder="you@gmail.com" required />
         </label>
         <label class="field">
-          <span>Account Email</span>
-          <input type="email" id="socialDemoEmail" placeholder="you@gmail.com" required />
+          <span>Official Profile DP URL (optional)</span>
+          <input type="url" id="socialDemoAvatar" placeholder="https://... (auto-synced in live OAuth)" />
         </label>
         <button type="submit" class="glass-btn glass-btn-primary w-full" id="socialDemoSubmitBtn">
           Approve &amp; Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ MY PROFILE, OFFICIAL DP & SET PASSWORD MODAL ============ -->
+  <div class="modal-backdrop hidden" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="glass-modal glass-panel">
+      <button type="button" class="modal-close glass-icon-btn" data-close-modal="profileModal" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div class="modal-header">
+        <div class="profile-dp-preview" id="profileDpPreview">U</div>
+        <h2 id="profileModalTitle">My Profile &amp; Login Setup</h2>
+        <p id="profileModalSubtitle">Manage your official DP, username, and portfolio password.</p>
+      </div>
+      <div class="form-alert hidden" id="profileAlert"></div>
+      <form id="profileForm" novalidate>
+        <div class="form-row-2">
+          <label class="field">
+            <span>Full Name *</span>
+            <input type="text" id="profileName" required />
+          </label>
+          <label class="field">
+            <span>Username *</span>
+            <input type="text" id="profileUsername" placeholder="your_username" required />
+          </label>
+        </div>
+        <div class="form-row-2">
+          <label class="field">
+            <span>Phone Number</span>
+            <input type="tel" id="profilePhone" placeholder="e.g. 9876543210" />
+          </label>
+          <label class="field">
+            <span>Profile DP URL</span>
+            <input type="url" id="profileAvatarUrl" placeholder="https://..." />
+          </label>
+        </div>
+        <div class="drawer-divider"></div>
+        <p class="helper-text" style="margin-top:10px;">
+          <strong>Set a Portfolio Password</strong> so you can also log in with your <strong>username/email + password</strong> anytime.
+          <br /><span class="muted">For your security, Google, GitHub, and LinkedIn never share your official password with third-party websites.</span>
+        </p>
+        <div class="form-row-2">
+          <label class="field">
+            <span>New Password (optional)</span>
+            <input type="password" id="profileNewPassword" placeholder="Min 6 chars" autocomplete="new-password" />
+          </label>
+          <label class="field">
+            <span>Confirm Password</span>
+            <input type="password" id="profileConfirmPassword" placeholder="Repeat password" autocomplete="new-password" />
+          </label>
+        </div>
+        <button type="submit" class="glass-btn glass-btn-primary w-full" id="profileSaveBtn">
+          Save Profile &amp; Password
         </button>
       </form>
     </div>

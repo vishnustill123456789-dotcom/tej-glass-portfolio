@@ -169,8 +169,17 @@ function requireAdmin(req, res, next) {
   return next();
 }
 
-async function handleOAuthUserLogin({ provider, name, email, avatarUrl }, req, res) {
+function sanitizeAvatarUrl(raw) {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  if (/^https?:\/\//i.test(val)) return val.slice(0, 600);
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(val) && val.length <= 250000) return val;
+  return '';
+}
+
+async function handleOAuthUserLogin({ provider, name, username, email, avatarUrl }, req, res) {
   const normEmail = normalizeEmail(email);
+  const cleanAvatar = sanitizeAvatarUrl(avatarUrl);
   const nowIso = new Date().toISOString();
   const meta = getClientMeta(req);
   let user = store.findUserByEmail(normEmail);
@@ -178,15 +187,17 @@ async function handleOAuthUserLogin({ provider, name, email, avatarUrl }, req, r
 
   if (!user) {
     isNewUser = true;
+    const uniqueUsername = store.generateUniqueUsername(username, normEmail);
     user = store.addUser({
       id: generateId('usr'),
       name: String(name || normEmail.split('@')[0]).trim().slice(0, 80),
+      username: uniqueUsername,
       email: normEmail,
       phone: '',
       passwordHash: null,
       provider,
       linkedProviders: [provider],
-      avatarUrl: avatarUrl || '',
+      avatarUrl: cleanAvatar,
       role: 'customer',
       createdAt: nowIso,
       lastLoginAt: nowIso,
@@ -195,10 +206,13 @@ async function handleOAuthUserLogin({ provider, name, email, avatarUrl }, req, r
   } else {
     const linked = Array.isArray(user.linkedProviders) ? [...user.linkedProviders] : [user.provider || 'email'];
     if (!linked.includes(provider)) linked.push(provider);
+    const nextUsername = user.username || store.generateUniqueUsername(username, normEmail, user.id);
     user = store.updateUser(user.id, (u) => ({
       ...u,
       name: u.name || name,
-      avatarUrl: avatarUrl || u.avatarUrl || '',
+      username: nextUsername,
+      // Always sync the latest official provider DP when present
+      avatarUrl: cleanAvatar || u.avatarUrl || '',
       linkedProviders: linked,
       lastLoginAt: nowIso,
       loginCount: (u.loginCount || 0) + 1,
@@ -232,26 +246,33 @@ async function handleOAuthUserLogin({ provider, name, email, avatarUrl }, req, r
       : `${user.name} logged in using ${provider.toUpperCase()}`,
     rows: [
       ['Full Name', user.name],
+      ['Username', user.username || '—'],
       ['Email', user.email],
       ['Auth Provider', provider.toUpperCase()],
+      ['Official DP', user.avatarUrl || 'Not provided'],
       ['Total Logins', String(user.loginCount)],
       ['Time (IST)', formatDate(nowIso)],
       ['Total Users', String(store.getAllData().users.length)],
     ],
     bodyHtml: `<p style="font-size:13px;color:#334155;line-height:1.6;">The latest Excel workbook (<strong>portfolio-users-report.xlsx</strong>) with all registered customers, login history, password resets, and contact messages is attached.</p>`,
     attachExcel: true,
-    summaryText: `${emailSubject} | ${user.email} | Total logins: ${user.loginCount}`,
+    summaryText: `${emailSubject} | @${user.username} | ${user.email} | Total logins: ${user.loginCount}`,
   });
 
   if (isNewUser) {
     await sendOwnerSms({
       eventType: 'new_registration_sms',
-      message: `New registration on Tej Portfolio (${provider.toUpperCase()}): ${user.name} (${user.email}).`,
+      message: `New registration on Tej Portfolio (${provider.toUpperCase()}): ${user.name} (@${user.username}, ${user.email}).`,
     });
   }
 
   setSessionCookie(res, user, true);
-  return { user: store.toPublicUser(user), isNewUser, emailStatus: emailEntry.status };
+  return {
+    user: store.toPublicUser(user),
+    isNewUser,
+    needsPasswordSetup: !user.passwordHash,
+    emailStatus: emailEntry.status,
+  };
 }
 
 // ---------- Static Assets ----------
@@ -296,6 +317,7 @@ app.get('/api/auth/me', (req, res) => {
 app.post('/api/auth/register', authLimiter, async (req, res) => {
   try {
     const name = String(req.body.name || '').trim().slice(0, 80);
+    const requestedUsername = store.normalizeUsername(req.body.username);
     const email = normalizeEmail(req.body.email);
     const phone = sanitizePhone(req.body.phone);
     const password = String(req.body.password || '');
@@ -303,6 +325,12 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
 
     if (!name || name.length < 2) {
       return res.status(400).json({ error: 'Please enter your full name (at least 2 characters).' });
+    }
+    if (requestedUsername && requestedUsername.length < 3) {
+      return res.status(400).json({ error: 'Username must be at least 3 characters (letters, numbers, . _ -).' });
+    }
+    if (requestedUsername && store.findUserByUsername(requestedUsername)) {
+      return res.status(409).json({ error: `Username "@${requestedUsername}" is already taken. Please pick another.` });
     }
     if (!isValidEmail(email)) {
       return res.status(400).json({ error: 'Please enter a valid email address.' });
@@ -322,17 +350,19 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
       });
     }
 
+    const username = requestedUsername || store.generateUniqueUsername('', email);
     const nowIso = new Date().toISOString();
     const meta = getClientMeta(req);
     const user = store.addUser({
       id: generateId('usr'),
       name,
+      username,
       email,
       phone,
       passwordHash: hashPassword(password),
       provider: 'email',
       linkedProviders: ['email'],
-      avatarUrl: '',
+      avatarUrl: sanitizeAvatarUrl(req.body.avatarUrl),
       role: 'customer',
       createdAt: nowIso,
       lastLoginAt: nowIso,
@@ -354,20 +384,21 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
 
     const emailEntry = await sendOwnerEmail({
       eventType: 'new_registration',
-      subject: `New Customer Registration: ${user.name}`,
+      subject: `New Customer Registration: ${user.name} (@${user.username})`,
       badge: 'New Registration',
       title: `New Customer Registered on ${config.owner.name} Portfolio`,
       rows: [
         ['Full Name', user.name],
+        ['Username', `@${user.username}`],
         ['Email', user.email],
         ['Phone', user.phone || 'Not provided'],
-        ['Sign-Up Method', 'Email & Password'],
+        ['Sign-Up Method', 'Username / Email & Password'],
         ['Registered At (IST)', formatDate(nowIso)],
         ['Total Registered Users', String(store.getAllData().users.length)],
       ],
       bodyHtml: `<p style="font-size:13px;color:#334155;line-height:1.6;">Your updated customer directory is attached as <strong>portfolio-users-report.xlsx</strong>. For security, customer passwords are encrypted and never included in emails or spreadsheets.</p>`,
       attachExcel: true,
-      summaryText: `New Registration: ${user.name} (${user.email}) Phone: ${user.phone || 'N/A'}`,
+      summaryText: `New Registration: ${user.name} (@${user.username}, ${user.email}) Phone: ${user.phone || 'N/A'}`,
     });
 
     const smsEntry = await sendOwnerSms({
@@ -393,15 +424,15 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
 
 app.post('/api/auth/login', authLimiter, async (req, res) => {
   try {
-    const email = normalizeEmail(req.body.email);
+    const identifier = String(req.body.identifier || req.body.email || req.body.username || '').trim();
     const password = String(req.body.password || '');
     const remember = req.body.remember !== false;
 
-    if (!isValidEmail(email) || !password) {
-      return res.status(400).json({ error: 'Please enter both your email address and password.' });
+    if (!identifier || !password) {
+      return res.status(400).json({ error: 'Please enter your username or email and password.' });
     }
 
-    const user = store.findUserByEmail(email);
+    const user = store.findUserByIdentifier(identifier);
     const meta = getClientMeta(req);
     const nowIso = new Date().toISOString();
 
@@ -410,23 +441,23 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
         id: generateId('log'),
         userId: null,
         userName: 'Unknown',
-        email,
+        email: identifier,
         eventType: 'Login Attempt',
-        method: 'EMAIL',
+        method: 'USERNAME/EMAIL',
         status: 'Failed (Not Found)',
         timestamp: nowIso,
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
       return res.status(401).json({
-        error: 'No account found with this email. Please create a new account first.',
+        error: 'No account found with that username or email. Please create an account or sign in with Google/GitHub/LinkedIn.',
       });
     }
 
     if (!user.passwordHash) {
       const providers = (user.linkedProviders || [user.provider]).map((p) => p.toUpperCase()).join(', ');
       return res.status(401).json({
-        error: `This account was created with ${providers}. Click the ${providers} button above, or use Forgot Password to set a password.`,
+        error: `This account was created via ${providers}. Click ${providers} above to sign in — then set a portfolio password in your Profile if you want to log in with username & password too.`,
       });
     }
 
@@ -503,20 +534,83 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ message: 'You have been logged out safely.' });
 });
 
+app.post('/api/auth/profile', authLimiter, requireAuth, async (req, res) => {
+  try {
+    const name = String(req.body.name || req.user.name || '').trim().slice(0, 80);
+    const phone = sanitizePhone(req.body.phone !== undefined ? req.body.phone : req.user.phone);
+    const requestedUsername = req.body.username !== undefined
+      ? store.normalizeUsername(req.body.username)
+      : req.user.username;
+    const newPassword = String(req.body.newPassword || '');
+    const confirmPassword = String(req.body.confirmPassword || '');
+    const avatarUrl = req.body.avatarUrl !== undefined
+      ? sanitizeAvatarUrl(req.body.avatarUrl)
+      : req.user.avatarUrl;
+
+    if (!name || name.length < 2) {
+      return res.status(400).json({ error: 'Full name must be at least 2 characters.' });
+    }
+    if (requestedUsername && requestedUsername.length < 3) {
+      return res.status(400).json({ error: 'Username must be at least 3 characters (letters, numbers, . _ -).' });
+    }
+    if (requestedUsername) {
+      const conflict = store.findUserByUsername(requestedUsername);
+      if (conflict && conflict.id !== req.user.id) {
+        return res.status(409).json({ error: `Username "@${requestedUsername}" is already taken.` });
+      }
+    }
+    if (newPassword) {
+      if (newPassword.length < 6) {
+        return res.status(400).json({ error: 'Portfolio password must be at least 6 characters long.' });
+      }
+      if (confirmPassword && newPassword !== confirmPassword) {
+        return res.status(400).json({ error: 'New password and confirm password do not match.' });
+      }
+    }
+
+    const updated = store.updateUser(req.user.id, (u) => {
+      const linked = Array.isArray(u.linkedProviders) ? [...u.linkedProviders] : [u.provider || 'email'];
+      if (newPassword && !linked.includes('email')) linked.push('email');
+      return {
+        ...u,
+        name,
+        phone,
+        username: requestedUsername || u.username || store.generateUniqueUsername('', u.email, u.id),
+        avatarUrl,
+        passwordHash: newPassword ? hashPassword(newPassword) : u.passwordHash,
+        linkedProviders: linked,
+      };
+    });
+
+    await saveExcelSnapshot().catch(() => {});
+
+    return res.json({
+      message: newPassword
+        ? 'Profile & portfolio password saved! You can now log in using your username/email and password too.'
+        : 'Profile updated successfully!',
+      user: store.toPublicUser(updated),
+    });
+  } catch (err) {
+    console.error('[Profile] Error:', err);
+    return res.status(500).json({ error: 'Could not update profile right now.' });
+  }
+});
+
 // ---------- Forgot Password & Reset ----------
 app.post('/api/auth/forgot-password', authLimiter, async (req, res) => {
   try {
-    const email = normalizeEmail(req.body.email);
-    if (!isValidEmail(email)) {
-      return res.status(400).json({ error: 'Please enter a valid registered email address.' });
+    const identifier = String(req.body.identifier || req.body.email || '').trim();
+    if (!identifier) {
+      return res.status(400).json({ error: 'Please enter your registered username or email address.' });
     }
 
-    const user = store.findUserByEmail(email);
+    const user = store.findUserByIdentifier(identifier);
     if (!user) {
       return res.status(404).json({
-        error: 'We could not find an account with that email address. Please register first.',
+        error: 'We could not find an account with that username or email address. Please register first.',
       });
     }
+    const email = user.email;
 
     const otp = generateOtp();
     const expiresMinutes = 15;
@@ -579,6 +673,7 @@ app.post('/api/auth/forgot-password', authLimiter, async (req, res) => {
       message: userOtpResult.sent
         ? `A 6-digit reset code has been emailed to ${email}.`
         : 'Reset code generated! Since live SMTP is not configured yet, use the preview code shown below.',
+      email,
       expiresMinutes,
       emailSentToUser: Boolean(userOtpResult.sent),
       ownerEmailStatus: ownerMail.status,
@@ -715,8 +810,9 @@ app.get('/auth/:provider/callback', async (req, res) => {
 
   try {
     const profile = await exchangeOAuthCode(provider, String(code));
-    await handleOAuthUserLogin(profile, req, res);
-    return res.redirect('/?auth_success=1#projects');
+    const result = await handleOAuthUserLogin(profile, req, res);
+    const setupFlag = result.needsPasswordSetup ? '&setup_password=1' : '';
+    return res.redirect(`/?auth_success=1${setupFlag}#projects`);
   } catch (err) {
     console.error(`[OAuth:${provider}] Callback error:`, err.message);
     return res.redirect(`/?auth_error=${encodeURIComponent(err.message || 'OAuth login failed')}`);
@@ -727,7 +823,9 @@ app.post('/api/auth/social-demo', authLimiter, async (req, res) => {
   try {
     const provider = String(req.body.provider || '').toLowerCase();
     const name = String(req.body.name || '').trim().slice(0, 80);
+    const username = store.normalizeUsername(req.body.username);
     const email = normalizeEmail(req.body.email);
+    const avatarUrl = sanitizeAvatarUrl(req.body.avatarUrl);
 
     if (!SUPPORTED_PROVIDERS.includes(provider)) {
       return res.status(400).json({ error: 'Unsupported social login provider.' });
@@ -740,7 +838,7 @@ app.post('/api/auth/social-demo', authLimiter, async (req, res) => {
     }
 
     const result = await handleOAuthUserLogin(
-      { provider, name, email, avatarUrl: '' },
+      { provider, name, username, email, avatarUrl },
       req,
       res
     );
@@ -751,6 +849,7 @@ app.post('/api/auth/social-demo', authLimiter, async (req, res) => {
         : `Welcome back, ${result.user.name}! Signed in with ${provider.toUpperCase()}.`,
       user: result.user,
       isNewUser: result.isNewUser,
+      needsPasswordSetup: result.needsPasswordSetup,
       notifications: { emailStatus: result.emailStatus },
     });
   } catch (err) {

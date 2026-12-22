@@ -101,10 +101,12 @@ async function buildWorkbook() {
   usersSheet.columns = [
     { header: 'User ID', key: 'id', width: 24 },
     { header: 'Full Name', key: 'name', width: 24 },
+    { header: 'Username', key: 'username', width: 20 },
     { header: 'Email', key: 'email', width: 30 },
     { header: 'Phone', key: 'phone', width: 18 },
     { header: 'Primary Provider', key: 'provider', width: 16 },
     { header: 'Linked Providers', key: 'linkedProviders', width: 24 },
+    { header: 'Profile DP URL', key: 'avatarUrl', width: 36 },
     { header: 'Role', key: 'role', width: 12 },
     { header: 'Registered At (IST)', key: 'createdAt', width: 24 },
     { header: 'Last Login At (IST)', key: 'lastLoginAt', width: 24 },
@@ -115,12 +117,14 @@ async function buildWorkbook() {
     usersSheet.addRow({
       id: u.id,
       name: u.name,
+      username: u.username || '—',
       email: u.email,
       phone: u.phone || '—',
       provider: (u.provider || 'email').toUpperCase(),
       linkedProviders: Array.isArray(u.linkedProviders)
         ? u.linkedProviders.map((p) => p.toUpperCase()).join(', ')
         : (u.provider || 'email').toUpperCase(),
+      avatarUrl: u.avatarUrl || '—',
       role: u.role || 'customer',
       createdAt: formatDate(u.createdAt),
       lastLoginAt: formatDate(u.lastLoginAt),

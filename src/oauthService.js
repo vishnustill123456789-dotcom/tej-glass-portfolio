@@ -98,6 +98,7 @@ async function exchangeOAuthCode(provider, code) {
     return {
       provider: 'google',
       name: profile.name || profile.email.split('@')[0],
+      username: (profile.email.split('@')[0] || 'user').toLowerCase().replace(/[^a-z0-9._-]/g, ''),
       email: profile.email,
       avatarUrl: profile.picture || '',
     };
@@ -140,6 +141,7 @@ async function exchangeOAuthCode(provider, code) {
     return {
       provider: 'github',
       name: profile.name || profile.login || email.split('@')[0],
+      username: String(profile.login || email.split('@')[0]).toLowerCase().replace(/[^a-z0-9._-]/g, ''),
       email,
       avatarUrl: profile.avatar_url || '',
     };
@@ -169,6 +171,7 @@ async function exchangeOAuthCode(provider, code) {
     return {
       provider: 'linkedin',
       name: profile.name || [profile.given_name, profile.family_name].filter(Boolean).join(' ') || profile.email.split('@')[0],
+      username: (profile.email.split('@')[0] || 'user').toLowerCase().replace(/[^a-z0-9._-]/g, ''),
       email: profile.email,
       avatarUrl: profile.picture || '',
     };
